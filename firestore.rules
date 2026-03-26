@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, role, district, createdAt
+    //
+    // Collection: patients
+    // Fields: id, name, age, gender, village, chvId, createdAt
+    //
+    // Collection: diagnostics
+    // Fields: id, patientId, chvId, symptoms, diagnosis, malnutritionStatus, location, createdAt
+    //
+    // Collection: outbreaks
+    // Fields: id, disease, location, count, status, createdAt, updatedAt
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email == "kisakyepatricia78@gmail.com" && request.auth.token.email_verified == true) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isCHV() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'chv';
+    }
+
+    function isOfficial() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'official';
+    }
+
+    // Validation Functions
+    function isValidUser(data) {
+      return data.uid is string && data.email is string && data.role in ['chv', 'official', 'admin'];
+    }
+
+    function isValidPatient(data) {
+      return data.name is string && data.name.size() > 0 && data.age is number && data.chvId == request.auth.uid;
+    }
+
+    function isValidDiagnostic(data) {
+      return data.patientId is string && data.chvId == request.auth.uid && data.diagnosis is string;
+    }
+
+    function isValidOutbreak(data) {
+      return data.disease is string && data.status in ['active', 'contained', 'resolved'];
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin() || isOfficial();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+    }
+
+    match /patients/{patientId} {
+      allow read: if isAuthenticated();
+      allow create: if isCHV() && isValidPatient(request.resource.data);
+      allow update: if (isCHV() && resource.data.chvId == request.auth.uid) || isAdmin();
+    }
+
+    match /diagnostics/{diagnosticId} {
+      allow read: if isAuthenticated();
+      allow create: if isCHV() && isValidDiagnostic(request.resource.data);
+      allow update: if (isCHV() && resource.data.chvId == request.auth.uid) || isAdmin();
+    }
+
+    match /outbreaks/{outbreakId} {
+      allow read: if isAuthenticated();
+      allow create: if isCHV() || isOfficial() || isAdmin();
+      allow update: if isOfficial() || isAdmin();
+    }
+  }
+}

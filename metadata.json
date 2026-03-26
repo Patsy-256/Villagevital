@@ -1,0 +1,5 @@
+{
+  "name": "VillageVital- AI",
+  "description": "AI-powered diagnostic assistant for community health workers, featuring symptom analysis, malnutrition detection, and real-time outbreak alerts.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}

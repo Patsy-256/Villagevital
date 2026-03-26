@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the system, either a CHV or a District Official.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["chv", "official"] },
+        "district": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "A patient registered by a CHV.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "age": { "type": "number" },
+        "gender": { "type": "string" },
+        "village": { "type": "string" },
+        "chvId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "age", "chvId"]
+    },
+    "Diagnostic": {
+      "title": "Diagnostic",
+      "description": "A diagnostic record for a patient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "patientId": { "type": "string" },
+        "chvId": { "type": "string" },
+        "symptoms": { "type": "array", "items": { "type": "string" } },
+        "diagnosis": { "type": "string" },
+        "malnutritionStatus": { "type": "string" },
+        "malnutritionAnalysis": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "chvId", "diagnosis"]
+    },
+    "Outbreak": {
+      "title": "Outbreak",
+      "description": "An outbreak alert triggered by diagnostics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "disease": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" },
+            "village": { "type": "string" },
+            "district": { "type": "string" }
+          }
+        },
+        "count": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "contained", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["disease", "location", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/patients/{patientId}": { "schema": "Patient", "description": "Patient records" },
+    "/diagnostics/{diagnosticId}": { "schema": "Diagnostic", "description": "Diagnostic history" },
+    "/outbreaks/{outbreakId}": { "schema": "Outbreak", "description": "Outbreak alerts" }
+  }
+}
